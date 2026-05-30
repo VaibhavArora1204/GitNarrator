@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "api/narrate.js", "use": "@vercel/node" },
+    { "src": "index.html", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/narrate", "dest": "/api/narrate.js" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}

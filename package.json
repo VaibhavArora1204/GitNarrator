@@ -1,0 +1,103 @@
+{
+  "name": "gitnarrator",
+  "displayName": "GitNarrator",
+  "description": "Turn your git history into intelligent, human-readable narratives powered by Claude",
+  "version": "0.1.0",
+  "publisher": "YOUR_PUBLISHER_ID",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other", "SCM Providers"],
+  "keywords": ["git", "ai", "claude", "history", "changelog"],
+  "icon": "media/icon.png",
+  "activationEvents": ["workspaceContains:.git"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "gitnarrator.narrateRepo",
+        "title": "GitNarrator: Narrate This Repo",
+        "icon": "$(history)"
+      },
+      {
+        "command": "gitnarrator.narrateFile",
+        "title": "GitNarrator: Narrate This File's History"
+      },
+      {
+        "command": "gitnarrator.narratePR",
+        "title": "GitNarrator: Explain Commit Range"
+      },
+      {
+        "command": "gitnarrator.generateChangelog",
+        "title": "GitNarrator: Generate Changelog"
+      },
+      {
+        "command": "gitnarrator.setApiKey",
+        "title": "GitNarrator: Set Anthropic API Key"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "gitnarrator.narrateFile",
+          "when": "editorIsOpen && gitOpenRepositoryCount != 0",
+          "group": "gitnarrator"
+        }
+      ],
+      "commandPalette": [
+        { "command": "gitnarrator.narrateRepo" },
+        { "command": "gitnarrator.narrateFile" },
+        { "command": "gitnarrator.narratePR" },
+        { "command": "gitnarrator.generateChangelog" },
+        { "command": "gitnarrator.setApiKey" }
+      ]
+    },
+    "configuration": {
+      "title": "GitNarrator",
+      "properties": {
+        "gitnarrator.model": {
+          "type": "string",
+          "default": "claude-opus-4-6",
+          "description": "Claude model to use"
+        },
+        "gitnarrator.maxCommits": {
+          "type": "number",
+          "default": 100,
+          "description": "Max commits to analyze (more = higher cost)"
+        },
+        "gitnarrator.defaultTimePeriod": {
+          "type": "string",
+          "default": "2 weeks",
+          "enum": ["1 week", "2 weeks", "1 month", "3 months", "all time"],
+          "description": "Default time window for repo narrative"
+        },
+        "gitnarrator.enableCache": {
+          "type": "boolean",
+          "default": true,
+          "description": "Cache narratives to avoid redundant API calls"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "package": "webpack --mode production --devtool hidden-source-map",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.26.0"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "@vscode/test-electron": "^2.3.0",
+    "eslint": "^8.57.0",
+    "ts-loader": "^9.5.0",
+    "typescript": "^5.4.0",
+    "webpack": "^5.91.0",
+    "webpack-cli": "^5.1.0"
+  }
+}

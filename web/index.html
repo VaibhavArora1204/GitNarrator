@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>GitNarrator — git history → human narrative</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #f5a623;
+    --bg: #0d0d0d;
+    --fg: #d4d4d4;
+    --muted: #666;
+    --border: #222;
+    --surface: #111;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Fira Code', monospace;
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 3px 1fr;
+  }
+
+  #spine {
+    background: var(--accent);
+    transform-origin: top;
+    animation: grow 500ms ease-out;
+  }
+  @keyframes grow { from { transform: scaleY(0); } }
+
+  #app {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    max-width: 860px;
+    padding: 40px 48px 60px;
+    gap: 40px;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+  }
+  header h1 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  header p {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  #workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  @media (max-width: 700px) {
+    #workspace { grid-template-columns: 1fr; }
+    #app { padding: 24px 20px 40px; }
+  }
+
+  .panel-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  #api-key {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 11px;
+    padding: 8px 10px;
+    margin-bottom: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #api-key:focus { border-color: var(--accent); }
+  #api-key::placeholder { color: var(--muted); }
+
+  #git-log {
+    width: 100%;
+    height: 280px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 11px;
+    padding: 12px;
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+    transition: border-color 0.15s;
+  }
+  #git-log:focus { border-color: var(--accent); }
+  #git-log::placeholder { color: var(--muted); }
+
+  #hint {
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  #hint code {
+    background: #1a1a1a;
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    color: var(--accent);
+    font-size: 10px;
+  }
+
+  #run-btn {
+    margin-top: 16px;
+    width: 100%;
+    background: none;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  #run-btn:hover:not(:disabled) { background: var(--accent); color: var(--bg); }
+  #run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #output-panel h2 {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  #output-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    min-height: 280px;
+    font-size: 12px;
+    line-height: 1.75;
+    position: relative;
+  }
+
+  #output-box h2 {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 18px 0 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 3px;
+  }
+  #output-box h3 { font-size: 11px; color: var(--fg); margin: 12px 0 5px; }
+  #output-box p { margin: 6px 0; }
+  #output-box ul { padding-left: 0; margin: 6px 0; list-style: none; }
+  #output-box li::before { content: '→ '; color: var(--accent); }
+  #output-box strong { color: var(--accent); }
+  #output-box code {
+    background: rgba(245,166,35,0.07);
+    border: 1px solid rgba(245,166,35,0.15);
+    padding: 1px 4px;
+    font-size: 10px;
+  }
+
+  #placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1px;
+    pointer-events: none;
+  }
+
+  #cursor-el {
+    display: none;
+    color: var(--accent);
+    animation: blink 700ms step-end infinite;
+    font-weight: 700;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  #status-bar {
+    position: fixed;
+    bottom: 0;
+    left: 3px;
+    right: 0;
+    background: #0a0a0a;
+    border-top: 1px solid var(--border);
+    padding: 7px 52px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  #copy-btn {
+    font-family: inherit;
+    font-size: 10px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    padding: 2px 8px;
+    display: none;
+    transition: color 0.1s, border-color 0.1s;
+  }
+  #copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .err { color: #e06c75; }
+</style>
+</head>
+<body>
+<div id="spine"></div>
+<div id="app">
+  <header>
+    <h1>GitNarrator</h1>
+    <p>paste your git log → get a narrative your brain can actually use</p>
+  </header>
+
+  <div id="workspace">
+    <div id="input-panel">
+      <div class="panel-label">Input</div>
+      <input id="api-key" type="password" placeholder="sk-ant-... (your Anthropic API key)" autocomplete="off" />
+      <textarea id="git-log" placeholder="Paste git log output here..."></textarea>
+      <div id="hint">
+        Run in your repo:<br>
+        <code>git log --oneline --since="2 weeks ago"</code><br>
+        or<br>
+        <code>git log --format="%ai %an: %s" -50</code>
+      </div>
+      <button id="run-btn" onclick="run()">[ Narrate → ]</button>
+    </div>
+
+    <div id="output-panel">
+      <div class="panel-label">Narrative</div>
+      <div id="output-box">
+        <div id="placeholder">narrative appears here</div>
+        <div id="output-content"></div>
+        <span id="cursor-el">█</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="status-bar">
+  <span id="status">ready</span>
+  <button id="copy-btn" onclick="copyOutput()">[copy]</button>
+</div>
+
+<script>
+  let rawText = '';
+  const outputContent = document.getElementById('output-content');
+  const cursor = document.getElementById('cursor-el');
+  const placeholder = document.getElementById('placeholder');
+  const status = document.getElementById('status');
+  const copyBtn = document.getElementById('copy-btn');
+  const runBtn = document.getElementById('run-btn');
+
+  async function run() {
+    const apiKey = document.getElementById('api-key').value.trim();
+    const gitLog = document.getElementById('git-log').value.trim();
+    if (!apiKey || !gitLog) {
+      alert('Enter your API key and paste a git log.');
+      return;
+    }
+
+    rawText = '';
+    outputContent.innerHTML = '';
+    placeholder.style.display = 'none';
+    cursor.style.display = 'inline';
+    copyBtn.style.display = 'none';
+    runBtn.disabled = true;
+    status.textContent = 'analyzing...';
+
+    try {
+      const res = await fetch('/api/narrate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gitLog, apiKey })
+      });
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop();
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const payload = line.slice(6);
+          if (payload === '[DONE]') {
+            cursor.style.display = 'none';
+            status.textContent = 'done';
+            copyBtn.style.display = 'inline-block';
+            runBtn.disabled = false;
+            break;
+          }
+          try {
+            const { text, error } = JSON.parse(payload);
+            if (error) throw new Error(error);
+            rawText += text;
+            outputContent.innerHTML = render(rawText);
+          } catch {}
+        }
+      }
+    } catch (err) {
+      cursor.style.display = 'none';
+      outputContent.innerHTML = '<span class="err">error: ' + err.message + '</span>';
+      status.textContent = 'error';
+      runBtn.disabled = false;
+    }
+  }
+
+  function render(t) {
+    return t
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/^[-*] (.+)$/gm, '<li>$1</li>')
+      .replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>')
+      .replace(/\n\n+/g, '<br><br>');
+  }
+
+  function copyOutput() {
+    navigator.clipboard.writeText(rawText).then(() => {
+      copyBtn.textContent = '[copied]';
+      setTimeout(() => { copyBtn.textContent = '[copy]'; }, 2000);
+    });
+  }
+
+  document.getElementById('git-log').addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') run();
+  });
+</script>
+</body>
+</html>

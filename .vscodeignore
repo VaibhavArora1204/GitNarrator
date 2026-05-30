@@ -1,0 +1,9 @@
+.vscode/**
+.vscode-test/**
+src/**
+test/**
+.github/**
+webpack.config.js
+tsconfig.json
+.eslintrc.json
+node_modules/**
