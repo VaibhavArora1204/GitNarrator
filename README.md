@@ -62,3 +62,4 @@ code --install-extension YOUR_PUBLISHER.gitnarrator
 3. **Scheduled digests** — Weekly email/Slack summary of what happened in a repo, auto-sent every Monday morning. Solves the problem passively.
 4. **Multi-repo workspace** — Monorepos or projects with multiple repos need cross-repo narrative: "what shipped across all services this sprint?"
 5. **Local model support** — Support Ollama as a free alternative for users who can't use the Anthropic API (privacy, cost).
+# GitNarrator
